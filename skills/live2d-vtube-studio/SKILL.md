@@ -1,41 +1,45 @@
 ---
 name: live2d-vtube-studio
-description: Создавай аниме-аватары Live2D для VTube Studio по своим рисункам и слоям PNG. Используй для риггинга, поворотов головы, глаз и рта, волос, кистей, проверки швов, автономного предпросмотра, экспорта MOC3 и PSD, а также для диагностики и доработки существующих моделей.
+description: Create and edit anime-style Live2D avatars for VTube Studio from drawings and PNG layers. Use for rigging, head turns, eyes, lips, hair, hand seams, offline previews, MOC3 and PSD export, or troubleshooting existing models.
 ---
 
-# Live2D для VTube Studio
+# Live2D for VTube Studio
 
-Работай в отдельной папке проекта. Внутри навыка есть оригинальный учебный портрет из 28 слоёв, компилятор ArtMesh, проверка и просмотрщик. Базовая сборка работает локально на Python 3.10+ без pip, модели-донора, сети, аккаунта, редактора, Node или SDK. Для визуального просмотра нужен браузер с WebGL. Для запуска экспортированной модели нужна VTube Studio.
+**English** · [Русский](references/ru/guide.md)
 
-## Работа одним агентом
+Use a separate project directory. The skill includes an original 28-layer portrait, an ArtMesh compiler, validation scripts and an offline viewer. A basic build requires only Python 3.10+ and its standard library. The preview needs a WebGL browser. Use VTube Studio to test the exported model with live tracking.
 
-По умолчанию выполни весь цикл самостоятельно. Не запускай субагентов без отдельной просьбы пользователя. Для создания, сборки и приёмки достаточно одного агента. Скрипты запускаются последовательно и не обращаются к ИИ-сервисам.
+## Work as one agent
 
-1. Определи эталон, объём задачи и перечень слоёв. Читай только нужную справку.
-2. Подготовь рисунок и ориентиры. Собери первую версию и проверь анфас.
-3. Проведи второй проход как проверяющий. Отложи описание своих изменений, открой фактические результаты и пройди таблицу из [приёмки](references/qa.md). Фиксируй дефект, ракурс и способ его воспроизвести.
-4. Меняй один механизм за раз, повторяй тот же тест и сохраняй предыдущую удачную сборку. Закончи, когда результат соответствует заданию и пройдены доступные проверки. Если проверка недоступна, точно укажи её границы.
+Complete the entire workflow yourself by default. Only launch subagents if the user explicitly requests them. The scripts run sequentially without calls to AI services. Respond in the user's language. For Russian instructions, use the [Russian guide](references/ru/guide.md) and its linked references.
 
-## Быстрый старт
+1. Identify the approved design, scope and required layers. Read only the relevant references.
+2. Prepare the artwork and facial landmarks. Build the first version and compare the front view with the approved drawing.
+3. Review the rendered result independently of your intended changes. Follow the [validation checklist](references/qa.md). For each defect, record its location, pose and reproduction steps.
+4. Isolate one mechanism at a time, repeat the same test and keep the last good build. Finish when the result meets the brief and passes the available checks. Report anything you could not verify.
 
-Разреши `scripts/avatar.py` относительно фактического расположения этого файла. В примерах рабочая папка содержит распакованную папку навыка. Для установленного навыка подставь полный путь к скрипту. Используй доступную команду Python 3.10+.
+## Quick start
+
+Locate `scripts/avatar.py` relative to this file. These examples assume the current directory contains the unpacked `live2d-vtube-studio` folder. For an installed skill, use the actual path to the script. Use the local Python 3.10+ executable.
 
 ```sh
 python -B live2d-vtube-studio/scripts/avatar.py init MyProject --name Avatar
 python -B live2d-vtube-studio/scripts/avatar.py build MyProject
 ```
 
-Открой `MyProject/build/preview.html`. Потяни персонажа мышью, проверь улыбку, закрытие каждого глаза и оба верхних диагональных ракурса. В `build/Avatar` лежит папка для VTube Studio, рядом с ней многослойный PSD, плоский рисунок и отчёт `checks.json`. Модель ещё не установлена. Для следующей сборки используй `--out MyProject/build-02`.
+Open `MyProject/build/preview.html`. Drag to turn the head, check smiling and independent blinks, and inspect both upper diagonals. The viewer starts in English. Use **EN** or **RU** to switch in place. Pass `--lang ru` to `build` to start a new viewer in Russian. The browser remembers the choice when local storage is available.
 
-## Выбери рабочий путь
+`MyProject/build/Avatar` contains the VTube Studio runtime. Its parent directory contains the layered PSD, a composite PNG, the viewer and `checks.json`. Installation is separate. Use `--out MyProject/build-02` for the next iteration.
 
-- **Новый персонаж.** Открой [подготовку рисунка и сборку](references/build.md). По готовым слоям используй `init --from-art`. По одному рисунку нарисуй отдельные детали с перекрытиями и задай ориентиры. По описанию можешь начать с редактируемой копии `scripts/illustration.py` или собственных слоёв. Образец служит проверкой инструмента. Не выдавай его за запрошенный рисунок.
-- **Существующая модель.** Определи, есть ли исходный CMO3, PSD, проект этого генератора или только runtime. Для сверки папки без загрузки библиотек используй `python -B scripts/check_model.py <папка>`. Сохрани ручные правки и ID при обновлении. Путь до файла для `--against` и ограничения проверок описаны в [приёмке](references/qa.md).
-- **Плоский поворот, подбородок, чёлка, шея, глаза, губы, поза и пальцы.** Используй [приёмы риггинга](references/rigging.md). Воспроизведи один симптом с фиксированным входом, внеси правку, проверь ту же позу и переход через неё.
-- **Редактируемый CMO3.** Для дополнительного экспорта из созданных сеток есть `scripts/EditorExport.java`. Нужны внешние JDK 21 и Umamo, см. [сборку](references/build.md). В основной комплект они не входят.
+## Choose a workflow
 
-## Перед выдачей
+- **New character.** Read the [artwork and build guide](references/build.md). Import prepared layers with `init --from-art`. For a single drawing, paint separate overlapping pieces and define landmarks first. For a written brief, adapt a working copy of `scripts/illustration.py` or create original layers. Treat the bundled example as a tool check. Compare the finished character with the requested design.
+- **Existing model.** Identify the available source files, such as a CMO3, a PSD, a project from this generator or a runtime alone. Inspect the folder with `python -B scripts/check_model.py <folder>` from the skill directory. Preserve manual edits and the model ID when updating. For `--against` and the limits of each check, see [validation](references/qa.md).
+- **Flat rotation, collapsing chin, floating bangs, neck movement, blinking, mouth or finger defects.** See the [rigging guide](references/rigging.md). Reproduce the symptom with fixed inputs, change one mechanism, then check the pose and the transition through it.
+- **Editable CMO3.** Use `scripts/EditorExport.java` through the [optional export path](references/build.md). This requires external JDK 21 and Umamo installations.
 
-Отдели эталон внешности от референсов анатомии и движения. Сохрани выбранную стилизацию. Не меняй одежду по листу пропорций. Для точечного исправления сохраняй остальной рисунок.
+## Before delivery
 
-Выполни [проверки](references/qa.md) по задаче. Сравни с эталоном анфас, диагонали и движение, просмотри маски, переходы и силуэт в масштабе стрима. Исправляй замеченные дефекты. Сообщи, что проверено непосредственно в браузере, Core, редакторе и VTube Studio. Различай симуляцию и живой трекинг. Не устанавливай и не публикуй модель без соответствующего поручения.
+Distinguish appearance references from anatomy and motion references. Preserve the chosen style and outfit. Limit targeted fixes to affected areas.
+
+Run the relevant [checks](references/qa.md). Compare the front view, diagonals and motion with the reference. Review masks, transitions and silhouette at streaming size. Fix visible defects. Say exactly what was tested in the browser, Cubism Core, the editor and VTube Studio. Distinguish simulated motion from live tracking. Install or publish only when requested.

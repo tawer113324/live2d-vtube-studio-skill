@@ -1,4 +1,4 @@
 interface:
-  display_name: "Live2D для VTube Studio"
-  short_description: "Создание и проверка 2D-аватаров по своим рисункам"
-  default_prompt: "Используй $live2d-vtube-studio, чтобы создать по моему рисунку аватар, собрать его для VTube Studio и показать повороты головы и мимику."
+  display_name: "Live2D for VTube Studio"
+  short_description: "Rig, preview and export avatars from your own artwork"
+  default_prompt: "Use $live2d-vtube-studio to create a VTube Studio avatar from my drawing and check head turns and expressions in the preview."

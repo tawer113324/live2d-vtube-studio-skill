@@ -1,40 +1,42 @@
-# Самостоятельная приёмка
+**English** · [Русский](ru/qa.md)
 
-Все шаги рассчитаны на одного исполнителя. Проверь именно выходные файлы текущей версии. Для повторной проверки после правки укажи новую папку `--out`. Если команда завершилась ошибкой, не выдавай частичные результаты за рабочую модель.
+# Validate the build
 
-## Прогон без внешних программ
+One person or agent can run all checks. Inspect the actual output of the current iteration. Use a fresh `--out` directory for a new build. If a command fails, treat partial files as incomplete.
 
-Сборщик проверяет локальные ссылки и заголовок MOC3, каналы текстур, маски, конечность координат, ориентацию и ненулевую площадь треугольников на каждом ключе и в 110 контрольных состояниях. Смотри `checks.json`. Поле `core: null` означает, что положения проверены по созданным сеткам без загрузки бинарника в Cubism Core. Число поз не измеряет художественное качество.
+## Built-in checks
 
-С флагом `--core` дополнительно проверяются загрузка MOC3, параметры, число вершин, UV, маски, порядок слоёв, непрозрачность и отклонение координат от вычисленных по ключам. Допуски — 0,08 px по координатам и 0,0001 по непрозрачности. При одновременном `--editor` аналогично проверяется повторный экспорт CMO3. Подключай только доверенные библиотеки.
+The builder checks local asset references, the MOC3 header, texture channels, clipping masks, finite coordinates, triangle winding and nonzero triangle area at every keyform and across 110 test poses. Read `checks.json`. A value of `core: null` means the validator checked generated geometry without loading the binary in Cubism Core. Pose counts do not measure artistic quality.
 
-## Визуальный проход
+With `--core` the validator also loads the MOC3 and checks parameters, vertex counts, UVs, masks, draw order, opacity and deviation from the expected interpolated positions. Tolerances are 0.08 pixels for coordinates and 0.0001 for opacity. With `--editor` and `--core` together, it checks the CMO3 re-export in the same way. Load only trusted libraries.
 
-Открой `preview.html` напрямую в браузере с WebGL. Сервер и интернет не нужны. Зажатая левая кнопка вращает голову, правая сдвигает сцену, колесо меняет масштаб. Двойной щелчок сбрасывает позу. Останови автоматическое движение для точной проверки. Если браузер недоступен, оцени `artwork.png` и численные результаты, обозначь непроверенную динамику.
+## Visual review
 
-| Действие | Признак приемлемого результата |
+Open `preview.html` directly in a WebGL browser. No server or network connection is needed. Select **EN** or **RU** in the header to change languages. Drag with the left mouse button to turn the head, right-drag to pan and scroll to zoom. Double-click to reset. Stop automatic movement to inspect individual poses. If a browser is unavailable, inspect `artwork.png` and numeric results and clearly identify untested motion.
+
+| Action | Expected result |
 |---|---|
-| Сравни анфас и силуэт с эталоном в одинаковом масштабе | Сохранены линия глаз, форма головы, пропорции, одежда и детализация |
-| Проведи по сетке X и Y от −30 до +30 через ноль | Нет вмятин на макушке, рывков, отрыва уха или пряди, движения шеи вслед за головой |
-| В верхних углах измени открытие рта от нуля до единицы, затем наклон Z | Подбородок остаётся узнаваемым, видна глубина, тень ограничена шеей |
-| Поочерёдно закрой левый глаз, правый, оба, измени направление взгляда | Открытый глаз не дёргается, радужка не сплющивается и не выходит из-под век |
-| Проверь слабую речь и улыбку | Уголки соединены, нет двойной линии, резкого скачка или пустого провала |
-| При фиксированной голове перемести ползунок волос между краями | Корни и блики остаются на месте относительно владельца, свободные кончики двигаются |
-| Для полного роста проверь обе руки и ноги, затем уменьшенный вид | Нет перекрученных пальцев, ломаного локтя, швов, пропавших деталей и пересечений ткани |
-| Включи автоматическое движение, потом светлый и тёмный фон | В промежуточных ракурсах нет новых щелей и артефактов фильтрации |
+| Compare the front view and silhouette to the reference at matching scale | The eyes, head shape, proportions, clothing and detail level match. |
+| Sweep X and Y from −30 through zero to +30 | The crown stays smooth. Ears and hair remain attached, with no sudden motion. The neck stays anchored. |
+| At both upper corners, open the mouth from zero to one and vary Z tilt | The chin stays recognizable, the jaw shows depth and the shadow remains inside the neck. |
+| Close each eye separately, then both, and change gaze | The open eye stays steady. Irises stay round and behind the lids. |
+| Check quiet speech and smiling | The mouth corners stay joined, with no doubled edge, abrupt jump or gap. |
+| Hold the head still and sweep the hair slider | Roots and highlights stay aligned with their owners. Free ends move. |
+| For full-body art, inspect both hands and legs, then zoom out | Fingers and elbows retain their shape. No seams, missing details or fabric intersections appear. |
+| Run automatic motion against light and dark backgrounds | Transitions remain clean, with no new gaps or filtering artifacts. |
 
-Сравни с эталоном снова после каждого заметного изменения. Автодвижение просмотрщика использует синтетические значения. Оно не воспроизводит экран VTube Studio, физику приложения и данные настоящей камеры в точности.
+After each significant change, compare the affected poses with the approved reference again. The viewer simulates inputs. Test VTube Studio rendering, physics and live camera data separately.
 
-## В студии выглядит иначе
+## When VTube Studio looks different
 
-1. Установи, какую папку загрузили. Выполни `python -B scripts/check_model.py <папка>` относительно каталога навыка. Для сравнения добавь `--against <вторая-папка>`. Укажи сам `.model3.json`, если их несколько.
-2. Скрипт проверяет ссылки на ресурсы, заголовок MOC3, текстуры, JSON, звуки клипов, одноимённый профиль и его ссылку на модель и значок. При сравнении проверяет SHA256 и ID модели. Локальные настройки профиля могут отличаться. Он не загружает Core, не проверяет все горячие клавиши и файлы вне ссылок.
-3. Сравни позу, сохранённое выражение, физику, масштаб, размер вывода и фон. Если дефект виден только при трекинге, сравни чистый параметр, вход трекера и фактическую привязку. Выяви нулевой вход, конфликт каналов или слишком узкий диапазон.
-4. Если край расходится при сгибе на полном разрешении, проверь сетку и перекрытие. Для прямоугольной тёмной границы, заметной на уменьшенной картинке, проверь цвет под нулевой альфой. Уменьшение прямого RGB и альфы по отдельности может дать иной результат, чем фильтрация после умножения цвета на альфу.
-5. `scripts/raster.py` после каждой упаковки продолжает цвет внутри собственной ячейки с полем 8 px только в полностью прозрачные пиксели. Скрипт сверяет альфу, все видимые RGB и декодированный PNG. После внешнего оптимизатора проверь, не обнулился ли скрытый цвет. Если шов остался, сравни пиксели вдоль полупрозрачной границы при масштабе 1, ½, ¼ и ⅛. Визуально проверь фактический размер стрима.
+1. Confirm which folder is loaded. From the skill directory run `python -B scripts/check_model.py <folder>`. Add `--against <second-folder>` to compare copies. If a folder contains multiple descriptors, specify the exact `.model3.json` file.
+2. The script checks local references, the MOC3 header, textures, JSON, motion sounds and the matching profile's links to the model and icon. It compares SHA-256 digests and model IDs. Local profile settings may differ. It does not load Core, check every hotkey or inspect files outside the references.
+3. Match pose, saved expression, physics, zoom, output size and background. For tracking-only defects, compare the raw tracker signal, its input mapping and the resulting rig parameter. Look for zero signals, overlapping mappings or a range that clips movement.
+4. For seams that pull apart during bends at full resolution, inspect topology, masks, overlap and drawing order. For rectangular dark edges that appear only at reduced sizes, inspect the RGB values of transparent pixels. Filtering RGB and alpha separately can produce a different edge from filtering premultiplied colors.
+5. After packing, `scripts/raster.py` extends color into fully transparent pixels inside each tile with an 8-pixel margin. It verifies alpha, visible RGB and the decoded PNG. If an external optimizer processed the atlas, check that it preserved the hidden color. Compare the semitransparent edge at full, half, quarter and eighth scale. Inspect both hands at the actual stream size.
 
-## Передача
+## Delivery and installation
 
-Передавай для запуска только папку с `.model3.json` и её ресурсами. Отдельно приложи исходный проект, если это нужно пользователю. В просмотрщике встроены текстуры и геометрия, поэтому считай его копией рисунка. Не включай личные пути, токены, записи трекера, кэши, сторонние библиотеки или материалы, на передачу которых нет разрешения.
+For playback, deliver the directory containing `.model3.json` and its referenced files. Supply the editable project separately when requested. The viewer embeds textures and geometry, so treat it as a copy of the artwork. Exclude private paths, tokens, recordings, caches, third-party libraries and content without permission to share.
 
-Если запрошена установка, найди фактический каталог `VTube Studio_Data/StreamingAssets/Live2DModels`. До замены сохрани прежнюю версию вне него. При обновлении перенеси совместимые настройки живого `.vtube.json`, ID, горячие клавиши и калибровку. Не подменяй действующий профиль из-за отличия хешей. Проверь загрузку и моргание в приложении, когда это доступно и не прервёт работу пользователя. Не меняй сетевые настройки и не удаляй старые модели без поручения.
+For requested installations, locate the actual `VTube Studio_Data/StreamingAssets/Live2DModels` directory. Back up the current version outside it before replacing anything. Preserve compatible live `.vtube.json` preferences, ID, hotkeys and calibration. A different hash alone is insufficient reason to replace user settings. Verify loading and blinking in the application when available and when doing so will not interrupt the user. Leave network settings and previous models alone unless asked to change them.

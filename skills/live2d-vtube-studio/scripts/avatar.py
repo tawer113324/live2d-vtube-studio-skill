@@ -261,7 +261,13 @@ def build(args):
     save(target/(name+".vtube.json"),profile(name,uid,params))
     data=dict(width=width,height=height,params=params,layers=meshes,
               textures=["data:image/png;base64,"+base64.b64encode(f.read_bytes()).decode() for f in pages])
-    template=(HERE.parent/"assets/preview.html").read_text(encoding="utf-8")
+    # Keep translations in the generated file so file:// previews work offline.
+    assets=HERE.parent/"assets"
+    strings={lang:load(assets/f"viewer.{lang}.json") for lang in ("en","ru")}
+    if strings["en"].keys()!=strings["ru"].keys():
+        raise ValueError("Viewer translation keys differ")
+    data.update(language=args.lang,strings=strings)
+    template=(assets/"preview.html").read_text(encoding="utf-8")
     payload=json.dumps(data,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
     (out/"preview.html").write_text(template.replace("__AVATAR_JSON__",payload),encoding="utf-8")
     from check_model import inspect
@@ -291,6 +297,8 @@ def main():
     make=sub.add_parser("build",help="Build a new output directory, never overwrite a previous one")
     make.add_argument("project",type=Path)
     make.add_argument("--out",type=Path)
+    make.add_argument("--lang",choices=("en","ru"),default="en",
+                      help="Initial preview language (default: en). The viewer can switch languages offline.")
     make.add_argument("--core",type=Path,help="Check against a trusted local Cubism Core shared library")
     make.add_argument("--editor",type=Path,help="Optional Umamo 0.6.0 jar for CMO3")
     make.add_argument("--jdk",type=Path,help="JDK 21 home if not on PATH")

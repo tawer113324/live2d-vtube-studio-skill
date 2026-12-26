@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
-<title>Просмотр аватара</title>
+<title>Avatar preview</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--accent:#99edcb;--line:#34363f;--muted:#a9adba}
@@ -14,8 +14,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 aside{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
 header,footer{padding:18px 20px;display:flex;align-items:center;gap:10px}
-header{border-bottom:1px solid var(--line)}
-h1{font-size:18px;letter-spacing:-.4px;margin:0 auto 0 0}
+header{border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap;padding:16px 14px}
+h1{font-size:16px;letter-spacing:-.4px;margin:0 auto 0 0}
+#languages{display:flex;gap:2px;border-radius:8px;background:#111318;padding:2px}
+#languages button{font-size:12px;padding:6px;border:0;border-radius:6px;background:transparent;color:var(--muted)}
+#languages button[aria-pressed=true]{background:#373d49;color:white}
+#auto{padding:8px 9px;min-width:64px}
 button{cursor:pointer;padding:9px 12px;font:inherit;font-weight:550;border:1px solid #444651;background:#282a33;color:inherit;border-radius:9px}
 button:hover{background:#393c48}
 button[aria-pressed=true]{color:#102d25;background:var(--accent);border-color:transparent}
@@ -37,21 +41,28 @@ small{display:block;width:100%;color:var(--muted);line-height:1.55}
 @media(max-width:730px){body{grid-template-columns:100%;grid-template-rows:55% 45%}aside{border-left:0}header,footer{padding:8px 14px}small{display:none}nav{bottom:8px}button{padding:7px 10px}}
 </style>
 <main>
-  <canvas aria-label="Аватар. Перетаскивайте для поворота, двойной щелчок для сброса."></canvas>
-  <div id="status" role="status">Загружаю текстуры…</div>
-  <nav aria-label="Сцена">
-    <button id="minus" aria-label="Уменьшить">−</button>
-    <button id="zoom" title="Вписать в окно">100%</button>
-    <button id="plus" aria-label="Увеличить">+</button>
-    <button id="bg" aria-pressed="false">Светлый фон</button>
+  <canvas data-aria="canvas"></canvas>
+  <div id="status" role="status">Loading textures…</div>
+  <nav data-aria="stage">
+    <button id="minus" data-aria="zoomOut">−</button>
+    <button id="zoom" data-aria="fit">100%</button>
+    <button id="plus" data-aria="zoomIn">+</button>
+    <button id="bg" aria-pressed="false" data-text="background">Light background</button>
   </nav>
 </main>
 <aside>
-  <header><h1>Поза и мимика</h1><button id="auto" aria-pressed="false">▶ Авто</button></header>
+  <header>
+    <h1 data-text="heading">Pose &amp; face</h1>
+    <div id="languages" role="group" data-aria="language">
+      <button lang="en" aria-label="English" title="English">EN</button>
+      <button lang="ru" aria-label="Russian" title="Russian">RU</button>
+    </div>
+    <button id="auto" aria-pressed="false">▶ Auto</button>
+  </header>
   <div id="panel"></div>
   <footer>
-    <button id="blink">Моргнуть</button><button id="reset">Сбросить</button>
-    <small>Левая кнопка мыши поворачивает голову, правая сдвигает сцену. Колесо меняет масштаб. Двойной щелчок сбрасывает настройки.</small>
+    <button id="blink" data-text="blink">Blink</button><button id="reset" data-text="reset">Reset</button>
+    <small data-text="hint">Drag to turn the head. Right-drag to pan. Scroll to zoom. Double-click to reset.</small>
   </footer>
 </aside>
 <script>
@@ -62,12 +73,52 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const values=Object.create(null), controls=new Map(), params=data.params;
 const eyes=['ParamEyeLOpen','ParamEyeROpen'];
 const groups=[
- ['Поворот головы',{ParamAngleX:'Влево / вправо',ParamAngleY:'Вниз / вверх',ParamAngleZ:'Наклон'}],
- ['Рот и выражение',{ParamMouthOpenY:'Открытие рта',ParamMouthForm:'Улыбка',ParamCheek:'Румянец',ParamBrowLY:'Левая бровь',ParamBrowRY:'Правая бровь'}],
- ['Взгляд и веки',{ParamEyeBallX:'По горизонтали',ParamEyeBallY:'По вертикали',ParamEyeLOpen:'Левый глаз',ParamEyeROpen:'Правый глаз',ParamEyeLSmile:'Улыбка слева',ParamEyeRSmile:'Улыбка справа'}],
- ['Корпус и волосы',{ParamBreath:'Дыхание',ParamBodyAngleX:'Поворот корпуса',ParamBodyAngleY:'Наклон вперёд',ParamBodyAngleZ:'Наклон вбок',ParamHairFront:'Чёлка',ParamHairSide:'Боковые пряди',ParamHairBack:'Волосы сзади'}]
+ ['head',['ParamAngleX','ParamAngleY','ParamAngleZ']],
+ ['face',['ParamMouthOpenY','ParamMouthForm','ParamCheek','ParamBrowLY','ParamBrowRY']],
+ ['eyes',['ParamEyeBallX','ParamEyeBallY','ParamEyeLOpen','ParamEyeROpen','ParamEyeLSmile','ParamEyeRSmile']],
+ ['body',['ParamBreath','ParamBodyAngleX','ParamBodyAngleY','ParamBodyAngleZ','ParamHairFront','ParamHairSide','ParamHairBack']],
+ ['hands',['ParamWristL','ParamWristR','ParamCurlL','ParamCurlR']]
 ];
 let zoom=1, panX=0, panY=0, auto=false, blink=-Infinity, pending=false, render=null;
+const preference='live2d.viewer.language.'+data.language;
+let locale=data.language, statusKey='loading', numbers;
+try{
+ const saved=localStorage.getItem(preference);
+ if(saved==='ru'||saved==='en')locale=saved;
+}catch{/* File previews can run with storage disabled. */}
+function translate(key){
+ const strings=data.strings[locale];
+ return Object.hasOwn(strings,key)?strings[key]:key;
+}
+function setStatus(key){
+ statusKey=key;
+ $('#status').textContent=key?translate(key):'';
+}
+function setLanguage(lang){
+ // Update labels in place, keeping the pose, active animation, zoom and focused control.
+ locale=lang;
+ document.documentElement.lang=lang;
+ document.title=translate('title');
+ numbers=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
+ for(const el of document.querySelectorAll('[data-text]'))el.textContent=translate(el.dataset.text);
+ for(const el of document.querySelectorAll('[data-aria]'))el.setAttribute('aria-label',translate(el.dataset.aria));
+ for(const el of document.querySelectorAll('#languages button')){
+  el.setAttribute('aria-pressed',String(el.lang===lang));
+  el.title=el.lang==='ru'?data.strings.ru.languageName:data.strings.en.languageName;
+  el.setAttribute('aria-label',el.title);
+ }
+ $('#zoom').title=translate('fit');
+ $('#auto').textContent=translate(auto?'stop':'start');
+ for(const [key,[,label]] of controls)label.value=numbers.format(values[key]);
+ setStatus(statusKey);
+}
+for(const button of document.querySelectorAll('#languages button')){
+ button.onclick=()=>{
+  setLanguage(button.lang);
+  try{localStorage.setItem(preference,locale)}catch{/* The selection still applies to this page. */}
+ };
+}
+setLanguage(locale);
 function schedule(){
  if(!pending && render){pending=true;requestAnimationFrame(tick)}
 }
@@ -75,33 +126,35 @@ function setValue(key,x){
  if(!controls.has(key)) return;
  const [lo,,hi]=params[key], [slider,label]=controls.get(key);
  values[key]=clamp(x,lo,hi);
- slider.value=values[key]; label.value=Number(values[key].toFixed(2)).toLocaleString('ru');
+ slider.value=values[key]; label.value=numbers.format(values[key]);
  schedule();
 }
 function animate(on){
  auto=on;
  $('#auto').setAttribute('aria-pressed',String(on));
- $('#auto').textContent=on?'■ Стоп':'▶ Авто';
+ $('#auto').textContent=translate(on?'stop':'start');
  schedule();
 }
 // Untrusted parameter names are always plain text, never markup or selectors.
 function group(title,entries,open){
  const section=document.createElement('details'), summary=document.createElement('summary');
- summary.textContent=title; section.open=open; section.append(summary);
- for(const [key,name] of entries){
+ summary.dataset.text=title; summary.textContent=translate(title); section.open=open; section.append(summary);
+ for(const key of entries){
   if(!Object.hasOwn(params,key)) continue;
   const [lo,initial,hi]=params[key], row=document.createElement('label');
   const slider=document.createElement('input'), label=document.createElement('output');
   slider.type='range'; slider.min=lo; slider.max=hi; slider.step='any';
   slider.oninput=()=>{animate(false);setValue(key,+slider.value)};
   slider.ondblclick=()=>setValue(key,initial);
-  row.append(name,label,slider); section.append(row);
+  const caption=document.createElement('span');
+  caption.dataset.text=key; caption.textContent=translate(key);
+  row.append(caption,label,slider); section.append(row);
   controls.set(key,[slider,label]); setValue(key,initial);
  }
  if(section.childElementCount>1) panel.append(section);
 }
-groups.forEach(([title,names],i)=>group(title,Object.entries(names),i<3));
-group('Другие параметры',Object.keys(params).filter(k=>!controls.has(k)).map(k=>[k,k]),false);
+groups.forEach(([title,keys],i)=>group(title,keys,i<3));
+group('more',Object.keys(params).filter(k=>!controls.has(k)),false);
 $('#auto').onclick=()=>animate(!auto);
 $('#blink').disabled=!eyes.some(k=>controls.has(k));
 $('#blink').onclick=()=>{blink=performance.now();schedule()};
@@ -178,14 +231,17 @@ function sample(layer,pose,out){
   for(let j=0;j<out.length;j++)out[j]+=frame[j]*w;
  }
 }
+class ViewerError extends Error{
+ constructor(key){super(translate(key));this.key=key}
+}
 async function setup(){
  const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
- if(!gl)throw Error('Для просмотра нужен WebGL. Включите аппаратное ускорение в браузере.');
+ if(!gl)throw new ViewerError('webgl');
  const program=gl.createProgram();
  function shader(type,source){
   const s=gl.createShader(type);
   gl.shaderSource(s,source);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Ошибка компиляции шейдера.');
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new ViewerError('shader');
   gl.attachShader(program,s);
  }
  shader(gl.VERTEX_SHADER,`
@@ -209,7 +265,7 @@ async function setup(){
    gl_FragColor=texture2D(atlas,tex)*a;
   }`);
  gl.linkProgram(program);
- if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Ошибка запуска WebGL.');
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new ViewerError('program');
  gl.useProgram(program);
  const uniform=k=>gl.getUniformLocation(program,k), pos=gl.getAttribLocation(program,'pos'), uv=gl.getAttribLocation(program,'uv');
  const scale=uniform('scale'), offset=uniform('offset'), opacity=uniform('opacity'), clipped=uniform('clipped');
@@ -224,9 +280,9 @@ async function setup(){
   return tex;
  }
  const pages=await Promise.all(data.textures.map(async src=>{
-  if(!src.startsWith('data:image/png;base64,'))throw Error('Ожидалась встроенная PNG-текстура.');
+  if(!src.startsWith('data:image/png;base64,'))throw new ViewerError('texture');
   const img=new Image();img.src=src;await img.decode();
-  if(Math.max(img.width,img.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Текстура слишком велика для видеокарты.');
+  if(Math.max(img.width,img.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw new ViewerError('textureSize');
   const tex=texture();
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
   return tex;
@@ -235,7 +291,7 @@ async function setup(){
   const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,array,gl.STATIC_DRAW);return b;
  }
  const layers=data.layers.map(l=>{
-  if(l.uv.length>131072)throw Error('В слое слишком много вершин.');
+  if(l.uv.length>131072)throw new ViewerError('vertices');
   const frame=new Float32Array(1+l.uv.length);
   return {frame,xy:frame.subarray(1),pos:gl.createBuffer(),uv:buffer(gl.ARRAY_BUFFER,new Float32Array(l.uv)),tri:buffer(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(l.tri))};
  });
@@ -243,7 +299,7 @@ async function setup(){
  const masks=[];
  function draw(i,depth=0){
   const l=data.layers[i], m=layers[i];
-  if(!m||depth>layers.length)throw Error('Некорректная маска.');
+  if(!m||depth>layers.length)throw new ViewerError('mask');
   if(m.frame[0]<=0)return;
   const masked=l.mask>=0;
   if(masked){
@@ -258,7 +314,7 @@ async function setup(){
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,target.tex);
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,target.w=canvas.width,target.h=canvas.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target.tex,0);
-     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Не удалось создать маску.');
+     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new ViewerError('maskBuffer');
     }
     gl.clear(gl.COLOR_BUFFER_BIT);draw(l.mask,depth+1);
     target.key=l.mask;
@@ -285,11 +341,11 @@ async function setup(){
   layers.forEach((m,i)=>sample(data.layers[i],pose,m.frame));
   layers.forEach((_,i)=>draw(i));
  };
- $('#status').textContent='';
+ setStatus('');
  new ResizeObserver(schedule).observe(canvas);schedule();
 }
-window.addEventListener('error',()=>{$('#status').textContent='Не удалось отобразить модель. Проверьте данные слоёв.'});
-canvas.onwebglcontextlost=()=>{$('#status').textContent='Соединение с видеокартой прервано. Обновите страницу.'};
-setup().catch(e=>{$('#status').textContent=e.name==='Error'?e.message:'Не удалось загрузить модель.'});
+window.addEventListener('error',event=>setStatus(event.error instanceof ViewerError?event.error.key:'render'));
+canvas.onwebglcontextlost=()=>setStatus('context');
+setup().catch(e=>setStatus(e instanceof ViewerError?e.key:'load'));
 </script>
 </html>

@@ -1,45 +1,49 @@
-# Live2D для VTube Studio
+**English** · [Русский](README.ru.md)
 
-Навык для Codex, с которым один агент может подготовить слои персонажа, собрать модель Live2D и проверить её в движении. В комплекте есть учебный портрет из 28 слоёв, компилятор MOC3 и автономный просмотрщик. Базовая сборка работает локально на **Python 3.10+** со стандартной библиотекой.
+# Live2D for VTube Studio
 
-## Установить в Codex
+Create a Live2D avatar from layered artwork with a single Codex agent, or run the included Python tools directly. The skill includes an original 28-layer portrait, a MOC3 exporter and an offline WebGL viewer. The basic build uses only the **Python 3.10+ standard library**.
 
-Попросите Codex установить навык из папки [skills/live2d-vtube-studio](skills/live2d-vtube-studio).
+## Install in Codex
+
+Ask Codex to install the [skill folder](skills/live2d-vtube-studio).
 
 ```text
-Установи навык из https://github.com/tawer113324/live2d-vtube-studio-skill/tree/main/skills/live2d-vtube-studio
+Install the skill from https://github.com/tawer113324/live2d-vtube-studio-skill/tree/main/skills/live2d-vtube-studio
 ```
 
-Для ручной установки [скачайте ZIP](https://github.com/tawer113324/live2d-vtube-studio-skill/archive/refs/heads/main.zip), распакуйте его и скопируйте вложенную папку `skills/live2d-vtube-studio` целиком в `~/.codex/skills/`. Если задан `CODEX_HOME`, используйте его каталог `skills`. После установки откройте новый чат. Если навык ещё не виден, перезапустите Codex.
+For manual installation, [download the ZIP](https://github.com/tawer113324/live2d-vtube-studio-skill/archive/refs/heads/main.zip), extract it and copy the entire `skills/live2d-vtube-studio` folder into `~/.codex/skills/`. If you set `CODEX_HOME`, use its `skills` directory instead. Start a new chat. If the skill is missing, restart Codex.
 
-В новый чат можно приложить свой рисунок и отправить запрос.
+Attach your artwork and try this prompt.
 
-> Используй $live2d-vtube-studio. Создай аватар по моему рисунку. Сохрани внешность и одежду. Проверь повороты головы, моргание и речь, затем покажи модель в просмотрщике. Работай одним агентом.
+> Use $live2d-vtube-studio to build an avatar from my drawing. Keep the character’s face and outfit. Check head turns, blinking and speech, then show me the interactive preview. Work as a single agent.
 
-## Запустить пример без Codex
+## Try the example without Codex
 
-Из корня распакованного репозитория выполните две команды. Если Python у вас запускается через `python3`, замените имя команды.
+Run both commands from the repository root. Substitute `python3` if needed.
 
 ```sh
 python -B skills/live2d-vtube-studio/scripts/avatar.py init MyProject --name Avatar
 python -B skills/live2d-vtube-studio/scripts/avatar.py build MyProject
 ```
 
-Откройте `MyProject/build/preview.html` в браузере с WebGL. Потяните персонажа мышью, чтобы повернуть голову. Колесо меняет масштаб, двойной щелчок возвращает исходную позу. Кнопка **Авто** включает тестовое движение.
+Open `MyProject/build/preview.html` in a WebGL browser. Drag to turn the head, scroll to zoom and double-click to reset. Select **Auto** to play a test sequence.
 
-| Результат | Где найти |
+The viewer starts in English. Use **EN** or **RU** to switch languages without resetting the pose. The browser remembers your choice when local storage is available. To start a new preview in Russian, append `--lang ru` to the build command.
+
+| Output | Location |
 |---|---|
-| Папка модели для VTube Studio с MOC3, текстурами и профилем | `MyProject/build/Avatar/` |
-| Слои и настройки для повторной сборки | `MyProject/art/` и `MyProject/project.json` |
-| Многослойный рисунок | `MyProject/build/Avatar.psd` |
-| Результаты проверки сеток на ключах и в 110 позах | `MyProject/build/checks.json` |
+| VTube Studio model with MOC3, textures and tracking profile | `MyProject/build/Avatar/` |
+| Source layers and build settings | `MyProject/art/` and `MyProject/project.json` |
+| Layered artwork | `MyProject/build/Avatar.psd` |
+| Mesh checks across keyforms and 110 test poses | `MyProject/build/checks.json` |
 
-Для повторной сборки укажите отдельный выходной каталог, например `build MyProject --out MyProject/v02`. Установка в VTube Studio выполняется отдельно.
+For the next iteration, use a fresh output directory, such as `build MyProject --out MyProject/v02`. Install the model in VTube Studio separately.
 
-## Создать своего персонажа
+## Create your own character
 
-Для импорта готовых слоёв используйте [инструкцию по рисунку и сборке](skills/live2d-vtube-studio/references/build.md). В ней описаны имена PNG, порядок слоёв, маски и ориентиры лица. Если есть только цельная картинка, сначала нужно разделить её на детали и дорисовать скрытые участки. Компилятор работает с уже подготовленными слоями.
+Follow the [artwork and build guide](skills/live2d-vtube-studio/references/build.md) for PNG naming, drawing order, clipping masks and facial landmarks. If you have a single flat drawing, separate the moving parts and paint the hidden areas before rigging.
 
-[Руководство по риггингу](skills/live2d-vtube-studio/references/rigging.md) объясняет, как сохранить форму подбородка при поворотах, закрепить чёлку и настроить веки, рот и кисти. [Проверка модели](skills/live2d-vtube-studio/references/qa.md) помогает найти швы и отличия между предпросмотром и VTube Studio.
+The [rigging guide](skills/live2d-vtube-studio/references/rigging.md) covers jaw shape, hair roots, eyelids, lips and hands. The [validation checklist](skills/live2d-vtube-studio/references/qa.md) helps diagnose seams and differences between the preview and VTube Studio.
 
-Для дополнительного экспорта редактируемого CMO3 нужны JDK 21 и Umamo 0.6.0. Для проверки бинарника через Cubism Core нужна локальная библиотека. Эти зависимости не входят в репозиторий. Просмотрщик интерполирует ключи модели, а живой трекинг проверяется в VTube Studio.
+Optional CMO3 export requires JDK 21 and Umamo 0.6.0. Binary verification requires a local Cubism Core library. These dependencies are not bundled. The preview interpolates keyforms. Test live camera tracking in VTube Studio.
