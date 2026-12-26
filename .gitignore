@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.class
+*.jar
+*.dll
+*.dylib
+*.so
+.venv/
+.DS_Store
+Thumbs.db
+/MyProject/
+**/build/
+*.moc3
+*.cmo3
+*.psd
+.env
+.env.*

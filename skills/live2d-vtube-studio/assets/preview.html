@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Просмотр аватара</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#99edcb;--line:#34363f;--muted:#a9adba}
+body{margin:0;height:100vh;height:100dvh;background:#191a20;color:#f6f7fc;font:14px/1.4 system-ui,sans-serif;display:grid;grid-template-columns:1fr clamp(290px,25vw,365px)}
+main{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#373949,#21222c 80%)}
+main.light{background:radial-gradient(ellipse at 50% 40%,#fff,#dadbe5)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+header,footer{padding:18px 20px;display:flex;align-items:center;gap:10px}
+header{border-bottom:1px solid var(--line)}
+h1{font-size:18px;letter-spacing:-.4px;margin:0 auto 0 0}
+button{cursor:pointer;padding:9px 12px;font:inherit;font-weight:550;border:1px solid #444651;background:#282a33;color:inherit;border-radius:9px}
+button:hover{background:#393c48}
+button[aria-pressed=true]{color:#102d25;background:var(--accent);border-color:transparent}
+nav{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#191a20ef;border:1px solid #484955;border-radius:14px;display:flex;align-items:center;gap:3px;padding:5px;white-space:nowrap;box-shadow:0 6px 25px #0002}
+nav button{background:transparent;border:0;min-width:36px}
+#zoom{min-width:66px;font-variant-numeric:tabular-nums}
+#bg{border-left:1px solid #454651;border-radius:0 8px 8px 0}
+#panel{overflow:auto;flex:1;padding:0 20px 16px;scrollbar-width:thin}
+details{padding:14px 0;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;color:var(--accent);font-weight:600;letter-spacing:.3px}
+label{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:12px;gap:3px 8px;font-size:13px;overflow-wrap:anywhere}
+output{color:var(--muted);font:12px ui-monospace,monospace}
+input{grid-column:1/-1;width:100%;accent-color:var(--accent);height:18px;margin:0;cursor:pointer}
+footer{border-top:1px solid var(--line);flex-wrap:wrap}
+footer button{flex:1}
+small{display:block;width:100%;color:var(--muted);line-height:1.55}
+#status{position:absolute;top:15px;left:15px;right:15px;margin:auto;width:fit-content;padding:10px 14px;background:#191a20;border-radius:8px}
+#status:empty{display:none}
+@media(max-width:730px){body{grid-template-columns:100%;grid-template-rows:55% 45%}aside{border-left:0}header,footer{padding:8px 14px}small{display:none}nav{bottom:8px}button{padding:7px 10px}}
+</style>
+<main>
+  <canvas aria-label="Аватар. Перетаскивайте для поворота, двойной щелчок для сброса."></canvas>
+  <div id="status" role="status">Загружаю текстуры…</div>
+  <nav aria-label="Сцена">
+    <button id="minus" aria-label="Уменьшить">−</button>
+    <button id="zoom" title="Вписать в окно">100%</button>
+    <button id="plus" aria-label="Увеличить">+</button>
+    <button id="bg" aria-pressed="false">Светлый фон</button>
+  </nav>
+</main>
+<aside>
+  <header><h1>Поза и мимика</h1><button id="auto" aria-pressed="false">▶ Авто</button></header>
+  <div id="panel"></div>
+  <footer>
+    <button id="blink">Моргнуть</button><button id="reset">Сбросить</button>
+    <small>Левая кнопка мыши поворачивает голову, правая сдвигает сцену. Колесо меняет масштаб. Двойной щелчок сбрасывает настройки.</small>
+  </footer>
+</aside>
+<script>
+'use strict';
+const data=__AVATAR_JSON__;
+const $=s=>document.querySelector(s), canvas=$('canvas'), panel=$('#panel');
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const values=Object.create(null), controls=new Map(), params=data.params;
+const eyes=['ParamEyeLOpen','ParamEyeROpen'];
+const groups=[
+ ['Поворот головы',{ParamAngleX:'Влево / вправо',ParamAngleY:'Вниз / вверх',ParamAngleZ:'Наклон'}],
+ ['Рот и выражение',{ParamMouthOpenY:'Открытие рта',ParamMouthForm:'Улыбка',ParamCheek:'Румянец',ParamBrowLY:'Левая бровь',ParamBrowRY:'Правая бровь'}],
+ ['Взгляд и веки',{ParamEyeBallX:'По горизонтали',ParamEyeBallY:'По вертикали',ParamEyeLOpen:'Левый глаз',ParamEyeROpen:'Правый глаз',ParamEyeLSmile:'Улыбка слева',ParamEyeRSmile:'Улыбка справа'}],
+ ['Корпус и волосы',{ParamBreath:'Дыхание',ParamBodyAngleX:'Поворот корпуса',ParamBodyAngleY:'Наклон вперёд',ParamBodyAngleZ:'Наклон вбок',ParamHairFront:'Чёлка',ParamHairSide:'Боковые пряди',ParamHairBack:'Волосы сзади'}]
+];
+let zoom=1, panX=0, panY=0, auto=false, blink=-Infinity, pending=false, render=null;
+function schedule(){
+ if(!pending && render){pending=true;requestAnimationFrame(tick)}
+}
+function setValue(key,x){
+ if(!controls.has(key)) return;
+ const [lo,,hi]=params[key], [slider,label]=controls.get(key);
+ values[key]=clamp(x,lo,hi);
+ slider.value=values[key]; label.value=Number(values[key].toFixed(2)).toLocaleString('ru');
+ schedule();
+}
+function animate(on){
+ auto=on;
+ $('#auto').setAttribute('aria-pressed',String(on));
+ $('#auto').textContent=on?'■ Стоп':'▶ Авто';
+ schedule();
+}
+// Untrusted parameter names are always plain text, never markup or selectors.
+function group(title,entries,open){
+ const section=document.createElement('details'), summary=document.createElement('summary');
+ summary.textContent=title; section.open=open; section.append(summary);
+ for(const [key,name] of entries){
+  if(!Object.hasOwn(params,key)) continue;
+  const [lo,initial,hi]=params[key], row=document.createElement('label');
+  const slider=document.createElement('input'), label=document.createElement('output');
+  slider.type='range'; slider.min=lo; slider.max=hi; slider.step='any';
+  slider.oninput=()=>{animate(false);setValue(key,+slider.value)};
+  slider.ondblclick=()=>setValue(key,initial);
+  row.append(name,label,slider); section.append(row);
+  controls.set(key,[slider,label]); setValue(key,initial);
+ }
+ if(section.childElementCount>1) panel.append(section);
+}
+groups.forEach(([title,names],i)=>group(title,Object.entries(names),i<3));
+group('Другие параметры',Object.keys(params).filter(k=>!controls.has(k)).map(k=>[k,k]),false);
+$('#auto').onclick=()=>animate(!auto);
+$('#blink').disabled=!eyes.some(k=>controls.has(k));
+$('#blink').onclick=()=>{blink=performance.now();schedule()};
+$('#bg').onclick=e=>e.currentTarget.setAttribute('aria-pressed',String($('main').classList.toggle('light')));
+function fit(){
+ zoom=1; panX=panY=0; $('#zoom').textContent='100%';schedule();
+}
+function reset(){
+ animate(false);blink=-Infinity;fit();
+ for(const k of controls.keys()) setValue(k,params[k][1]);
+}
+$('#reset').onclick=canvas.ondblclick=reset;
+$('#zoom').onclick=fit;
+function magnify(factor,x=0,y=0){
+ const next=clamp(zoom*factor,.3,6);
+ panX=x+(panX-x)*next/zoom; panY=y+(panY-y)*next/zoom;
+ zoom=next; $('#zoom').textContent=Math.round(100*zoom)+'%';schedule();
+}
+$('#plus').onclick=()=>magnify(1.2);
+$('#minus').onclick=()=>magnify(1/1.2);
+canvas.onwheel=e=>{
+ e.preventDefault();
+ magnify(Math.exp(-Math.sign(e.deltaY)*.12),e.offsetX/canvas.clientWidth-.5,e.offsetY/canvas.clientHeight-.5);
+};
+let drag;
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{
+ if(drag) return;
+ canvas.setPointerCapture(e.pointerId);
+ const pan=e.button!==0||e.shiftKey;
+ if(!pan) animate(false);
+ drag={pan,id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY,a:values.ParamAngleX||0,b:values.ParamAngleY||0};
+};
+canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+canvas.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return;
+ const dx=(e.clientX-drag.x)/canvas.clientWidth,dy=(e.clientY-drag.y)/canvas.clientHeight;
+ if(drag.pan){panX=drag.panX+dx;panY=drag.panY+dy;schedule()}
+ else{setValue('ParamAngleX',drag.a+100*dx);setValue('ParamAngleY',drag.b-100*dy)}
+};
+function tick(now){
+ pending=false;
+ const pose=Object.assign(Object.create(null),values), t=now/1000;
+ function move(k,x){if(controls.has(k))pose[k]=clamp(x,params[k][0],params[k][2])}
+ if(auto){
+  move('ParamAngleX',19*Math.sin(t*.8)); move('ParamAngleY',12*Math.sin(t*1.1));
+  move('ParamAngleZ',6*Math.sin(t*.7)); move('ParamBreath',.5-.5*Math.cos(t*2));
+  move('ParamEyeBallX',.6*Math.sin(t*1.4)); move('ParamEyeBallY',.35*Math.cos(t*1.2));
+  move('ParamHairFront',.55*Math.cos(t*.8));move('ParamMouthOpenY',.42*Math.sin(t*3)**2);
+ }
+ const elapsed=Math.min(now-blink,auto?now%4100:Infinity);
+ if(elapsed<200)for(const k of eyes)move(k,values[k]*Math.min(1,Math.abs(elapsed/100-1)));
+ render(pose);
+ if(auto||elapsed<200)schedule();
+}
+// Interpolate adjacent keyframes. The first parameter has unit stride.
+function sample(layer,pose,out){
+ let stride=1, corners=[[0,1]];
+ for(const [key,keys] of layer.axes){
+  const x=clamp(pose[key]??0,keys[0],keys[keys.length-1]);
+  let i=0;
+  while(i+1<keys.length && keys[i+1]<=x)i++;
+  const f=i+1<keys.length?(x-keys[i])/(keys[i+1]-keys[i]):0;
+  const next=[];
+  for(const [index,w] of corners){
+   next.push([index+i*stride,w*(1-f)]);
+   if(f)next.push([index+(i+1)*stride,w*f]);
+  }
+  corners=next;stride*=keys.length;
+ }
+ out.fill(0);
+ for(const [index,w] of corners){
+  const frame=layer.frames[index];
+  for(let j=0;j<out.length;j++)out[j]+=frame[j]*w;
+ }
+}
+async function setup(){
+ const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
+ if(!gl)throw Error('Для просмотра нужен WebGL. Включите аппаратное ускорение в браузере.');
+ const program=gl.createProgram();
+ function shader(type,source){
+  const s=gl.createShader(type);
+  gl.shaderSource(s,source);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Ошибка компиляции шейдера.');
+  gl.attachShader(program,s);
+ }
+ shader(gl.VERTEX_SHADER,`
+  attribute vec2 pos,uv;
+  uniform vec2 scale,offset;
+  varying vec2 tex,screen;
+  void main(){
+   vec2 p=pos*scale+offset;
+   gl_Position=vec4(p,0.,1.);
+   tex=uv;screen=p*.5+.5;
+  }`);
+ shader(gl.FRAGMENT_SHADER,`
+  precision mediump float;
+  varying vec2 tex,screen;
+  uniform sampler2D atlas,clipMap;
+  uniform bool clipped;
+  uniform float opacity;
+  void main(){
+   float a=opacity;
+   if(clipped)a*=texture2D(clipMap,screen).a;
+   gl_FragColor=texture2D(atlas,tex)*a;
+  }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Ошибка запуска WebGL.');
+ gl.useProgram(program);
+ const uniform=k=>gl.getUniformLocation(program,k), pos=gl.getAttribLocation(program,'pos'), uv=gl.getAttribLocation(program,'uv');
+ const scale=uniform('scale'), offset=uniform('offset'), opacity=uniform('opacity'), clipped=uniform('clipped');
+ gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uv);
+ gl.uniform1i(uniform('atlas'),0);gl.uniform1i(uniform('clipMap'),1);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ function texture(){
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  return tex;
+ }
+ const pages=await Promise.all(data.textures.map(async src=>{
+  if(!src.startsWith('data:image/png;base64,'))throw Error('Ожидалась встроенная PNG-текстура.');
+  const img=new Image();img.src=src;await img.decode();
+  if(Math.max(img.width,img.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Текстура слишком велика для видеокарты.');
+  const tex=texture();
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+  return tex;
+ }));
+ function buffer(target,array){
+  const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,array,gl.STATIC_DRAW);return b;
+ }
+ const layers=data.layers.map(l=>{
+  if(l.uv.length>131072)throw Error('В слое слишком много вершин.');
+  const frame=new Float32Array(1+l.uv.length);
+  return {frame,xy:frame.subarray(1),pos:gl.createBuffer(),uv:buffer(gl.ARRAY_BUFFER,new Float32Array(l.uv)),tri:buffer(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(l.tri))};
+ });
+ // Reuse a screen-space alpha target per nesting level, separate from the sampled mask.
+ const masks=[];
+ function draw(i,depth=0){
+  const l=data.layers[i], m=layers[i];
+  if(!m||depth>layers.length)throw Error('Некорректная маска.');
+  if(m.frame[0]<=0)return;
+  const masked=l.mask>=0;
+  if(masked){
+   if(!masks[depth]){
+    gl.activeTexture(gl.TEXTURE0);
+    masks[depth]={tex:texture(),fb:gl.createFramebuffer()};
+   }
+   const target=masks[depth];
+   if(target.key!==l.mask){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
+    if(target.w!==canvas.width||target.h!==canvas.height){
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,target.tex);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,target.w=canvas.width,target.h=canvas.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target.tex,0);
+     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Не удалось создать маску.');
+    }
+    gl.clear(gl.COLOR_BUFFER_BIT);draw(l.mask,depth+1);
+    target.key=l.mask;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,depth?masks[depth-1].fb:null);
+   }
+  }
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,masked?masks[depth].tex:pages[0]);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,pages[l.page]);
+  gl.uniform1i(clipped,masked?1:0);gl.uniform1f(opacity,m.frame[0]);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.pos);gl.bufferData(gl.ARRAY_BUFFER,m.xy,gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.uv);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.tri);gl.drawElements(gl.TRIANGLES,l.tri.length,gl.UNSIGNED_SHORT,0);
+ }
+ render=pose=>{
+  const dpr=Math.min(devicePixelRatio,2,4096/Math.max(1,canvas.clientWidth,canvas.clientHeight));
+  const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const unit=Math.min(w/data.width,h/data.height)*zoom*.94;
+  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(scale,2*unit/w,-2*unit/h);
+  gl.uniform2f(offset,2*panX-data.width*unit/w,-2*panY+data.height*unit/h);
+  for(const target of masks)target.key=-1;
+  layers.forEach((m,i)=>sample(data.layers[i],pose,m.frame));
+  layers.forEach((_,i)=>draw(i));
+ };
+ $('#status').textContent='';
+ new ResizeObserver(schedule).observe(canvas);schedule();
+}
+window.addEventListener('error',()=>{$('#status').textContent='Не удалось отобразить модель. Проверьте данные слоёв.'});
+canvas.onwebglcontextlost=()=>{$('#status').textContent='Соединение с видеокартой прервано. Обновите страницу.'};
+setup().catch(e=>{$('#status').textContent=e.name==='Error'?e.message:'Не удалось загрузить модель.'});
+</script>
+</html>

@@ -1,0 +1,214 @@
+{
+  "width": 1024,
+  "height": 1280,
+  "anchors": {
+    "center": 512,
+    "eyeY": 545,
+    "eyeSpan": 252,
+    "chinY": 795,
+    "mouthY": 700,
+    "faceWidth": 524,
+    "yaw": 1.0,
+    "pitch": 1.0,
+    "roll": 1.0,
+    "sway": 1.0
+  },
+  "layers": [
+    {
+      "id": "Cascade",
+      "role": "back_hair",
+      "file": "Cascade.png",
+      "x": 41,
+      "y": 91
+    },
+    {
+      "id": "Jacket",
+      "role": "body",
+      "file": "Jacket.png",
+      "x": 42,
+      "y": 846
+    },
+    {
+      "id": "Throat",
+      "role": "neck",
+      "file": "Throat.png",
+      "x": 381,
+      "y": 667
+    },
+    {
+      "id": "Cast",
+      "role": "shadow",
+      "file": "Cast.png",
+      "x": 377,
+      "y": 661
+    },
+    {
+      "id": "EarR",
+      "role": "ear",
+      "file": "EarR.png",
+      "x": 201,
+      "y": 527
+    },
+    {
+      "id": "EarL",
+      "role": "ear",
+      "file": "EarL.png",
+      "x": 708,
+      "y": 527
+    },
+    {
+      "id": "Visage",
+      "role": "face",
+      "file": "Visage.png",
+      "x": 235,
+      "y": 165
+    },
+    {
+      "id": "UnderChin",
+      "role": "jaw",
+      "file": "UnderChin.png",
+      "x": 251,
+      "y": 609
+    },
+    {
+      "id": "Rouge",
+      "role": "blush",
+      "file": "Rouge.png",
+      "x": 246,
+      "y": 437
+    },
+    {
+      "id": "Bridge",
+      "role": "nose",
+      "file": "Bridge.png",
+      "x": 474,
+      "y": 590
+    },
+    {
+      "id": "BrowR",
+      "role": "brow",
+      "file": "BrowR.png",
+      "x": 304,
+      "y": 404
+    },
+    {
+      "id": "ScleraR",
+      "role": "eye_white",
+      "file": "ScleraR.png",
+      "x": 306,
+      "y": 477
+    },
+    {
+      "id": "IrisR",
+      "role": "iris",
+      "file": "IrisR.png",
+      "x": 328,
+      "y": 469
+    },
+    {
+      "id": "LidR",
+      "role": "lash",
+      "file": "LidR.png",
+      "x": 276,
+      "y": 457
+    },
+    {
+      "id": "UnderlidR",
+      "role": "lower_lash",
+      "file": "UnderlidR.png",
+      "x": 304,
+      "y": 554
+    },
+    {
+      "id": "BlinkR",
+      "role": "closed_eye",
+      "file": "BlinkR.png",
+      "x": 281,
+      "y": 517
+    },
+    {
+      "id": "BrowL",
+      "role": "brow",
+      "file": "BrowL.png",
+      "x": 577,
+      "y": 404
+    },
+    {
+      "id": "ScleraL",
+      "role": "eye_white",
+      "file": "ScleraL.png",
+      "x": 563,
+      "y": 477
+    },
+    {
+      "id": "IrisL",
+      "role": "iris",
+      "file": "IrisL.png",
+      "x": 580,
+      "y": 469
+    },
+    {
+      "id": "LidL",
+      "role": "lash",
+      "file": "LidL.png",
+      "x": 560,
+      "y": 457
+    },
+    {
+      "id": "UnderlidL",
+      "role": "lower_lash",
+      "file": "UnderlidL.png",
+      "x": 568,
+      "y": 554
+    },
+    {
+      "id": "BlinkL",
+      "role": "closed_eye",
+      "file": "BlinkL.png",
+      "x": 565,
+      "y": 517
+    },
+    {
+      "id": "Speech",
+      "role": "mouth",
+      "file": "Speech.png",
+      "x": 445,
+      "y": 671
+    },
+    {
+      "id": "Smile",
+      "role": "lip",
+      "file": "Smile.png",
+      "x": 442,
+      "y": 685
+    },
+    {
+      "id": "TendrilR",
+      "role": "side_hair",
+      "file": "TendrilR.png",
+      "x": 169,
+      "y": 206
+    },
+    {
+      "id": "TendrilL",
+      "role": "side_hair",
+      "file": "TendrilL.png",
+      "x": 668,
+      "y": 206
+    },
+    {
+      "id": "Crown",
+      "role": "fringe",
+      "file": "Crown.png",
+      "x": 144,
+      "y": 32
+    },
+    {
+      "id": "Celestial",
+      "role": "pin",
+      "file": "Celestial.png",
+      "x": 207,
+      "y": 251
+    }
+  ]
+}
