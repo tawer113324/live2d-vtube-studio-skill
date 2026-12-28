@@ -2,6 +2,10 @@
 
 # Live2D for VTube Studio
 
+![Hitori turns her head, speaks and winks in a looping Live2D animation](docs/hitori.webp)
+
+*Hitori is shown here as an animation only. The tutorial uses a separate character.*
+
 Create a Live2D avatar from layered artwork with a single Codex agent, or run the included Python tools directly. The skill includes an original 28-layer portrait, a MOC3 exporter and an offline WebGL viewer. The basic build uses only the **Python 3.10+ standard library**.
 
 ## Install in Codex
@@ -50,4 +54,6 @@ Optional CMO3 export requires JDK 21 and Umamo 0.6.0. Binary verification requir
 
 ## License
 
-This project is distributed under the [MIT License](LICENSE).
+The [MIT License](LICENSE) covers the skill, documentation and starter portrait. It excludes the Hitori animation.
+
+Hitori uses a custom drawing and an adapted rig from [Kurisu 08](https://github.com/Linaqruf/kurisu-04) by @linaqruf_ × Astra · STEINS;GATE fan model.
