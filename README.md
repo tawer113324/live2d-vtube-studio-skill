@@ -47,3 +47,7 @@ Follow the [artwork and build guide](skills/live2d-vtube-studio/references/build
 The [rigging guide](skills/live2d-vtube-studio/references/rigging.md) covers jaw shape, hair roots, eyelids, lips and hands. The [validation checklist](skills/live2d-vtube-studio/references/qa.md) helps diagnose seams and differences between the preview and VTube Studio.
 
 Optional CMO3 export requires JDK 21 and Umamo 0.6.0. Binary verification requires a local Cubism Core library. These dependencies are not bundled. The preview interpolates keyforms. Test live camera tracking in VTube Studio.
+
+## License
+
+This project is distributed under the [MIT License](LICENSE).
