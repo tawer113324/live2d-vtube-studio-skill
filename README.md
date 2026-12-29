@@ -2,6 +2,8 @@
 
 # Live2D for VTube Studio
 
+[Install in Codex](#install-in-codex) · [Try the example without Codex](#try-the-example-without-codex) · [Create your own character](#create-your-own-character)
+
 ![Hitori turns her head, speaks and winks in a looping Live2D animation](docs/hitori.webp)
 
 *Hitori is shown here as an animation only. The tutorial uses a separate character.*
